@@ -37,7 +37,7 @@ contract CompoundV3StrategyForkTest is Test {
     address internal alice = makeAddr("alice");
 
     function setUp() public {
-        string memory rpc = vm.envOr("ARBITRUM_RPC_URL", string(""));
+        string memory rpc = vm.envOr("RPC_URL_ARB", vm.envOr("ARBITRUM_RPC_URL", string("")));
         if (bytes(rpc).length == 0) {
             vm.skip(true);
             return;

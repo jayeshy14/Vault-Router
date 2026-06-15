@@ -12,9 +12,11 @@ via_ir = false
 ast = true
 extra_output = ["storageLayout"]
 fuzz = { runs = 1_000 }
+invariant = { runs = 128, depth = 64, fail_on_revert = false }
 
 [profile.ci]
 fuzz = { runs = 10_000 }
+invariant = { runs = 256, depth = 128, fail_on_revert = false }
 verbosity = 4
 
 [fmt]
