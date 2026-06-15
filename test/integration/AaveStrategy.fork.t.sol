@@ -40,7 +40,7 @@ contract AaveStrategyForkTest is Test {
         // Fork tests require a dedicated Arbitrum RPC (the public endpoint times
         // out on the storage-introspection calls forge-std's `deal` cheat makes).
         // Set ARBITRUM_RPC_URL in your shell or .env to opt in.
-        string memory rpc = vm.envOr("ARBITRUM_RPC_URL", string(""));
+        string memory rpc = vm.envOr("RPC_URL_ARB", vm.envOr("ARBITRUM_RPC_URL", string("")));
         if (bytes(rpc).length == 0) {
             vm.skip(true);
             return;
@@ -111,13 +111,24 @@ contract AaveStrategyForkTest is Test {
         vm.warp(block.timestamp + 30 days);
         vm.roll(block.number + 1_296_000);
 
+        // Synchronous redeem pays from idle only — by design, illiquid exits go
+        // through the async withdraw queue (cf. the *_Redeem_RevertsWhenExceeds
+        // IdleLiquidity unit tests and audit F19). With 80% sitting in Aave, the
+        // curator first frees liquidity by pulling the allocation back to zero,
+        // which divests aUSDC into idle USDC.
+        vm.prank(owner);
+        _setSingleAllocation(AAVE_ID, 0);
+        vm.roll(block.number + 1);
+        vm.prank(owner);
+        AllocatorFacet(address(vault)).rebalance();
+
         uint256 aliceShares = vault.balanceOf(alice);
         vm.prank(alice);
         uint256 assetsReturned = vault.redeem(aliceShares, alice, alice);
 
         assertGe(assetsReturned, 1000 * 1e6, "alice gets back at least her principal");
         assertEq(IERC20(ARB_USDC).balanceOf(alice), assetsReturned, "alice's wallet credited");
-        assertApproxEqAbs(IERC20(ARB_AUSDC).balanceOf(address(vault)), 0, 1, "aUSDC drained back to idle on redeem");
+        assertApproxEqAbs(IERC20(ARB_AUSDC).balanceOf(address(vault)), 0, 1, "aUSDC fully divested back to idle");
     }
 
     // -----------------------------------------------------------------------

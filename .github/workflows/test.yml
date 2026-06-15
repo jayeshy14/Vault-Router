@@ -34,5 +34,17 @@ jobs:
       - name: Run Forge build
         run: forge build --sizes
 
-      - name: Run Forge tests
-        run: forge test -vvv
+      # Deterministic, RPC-free layers: unit, adversarial, fuzz, invariant, and
+      # the non-fork integration lifecycle. These must always pass.
+      - name: Run Forge tests (local)
+        run: forge test -vvv --no-match-path 'test/integration/*.fork.t.sol'
+
+      # Fork layer (Aave / Morpho / Compound / Pendle on Arbitrum). Each test
+      # self-skips when ARBITRUM_RPC_URL is unset, so this step stays green on
+      # forks/PRs without the secret and exercises the real protocols when it is
+      # provided. Set the ARBITRUM_RPC_URL repository secret to enable.
+      - name: Run Forge fork tests
+        env:
+          ARBITRUM_RPC_URL: ${{ secrets.ARBITRUM_RPC_URL }}
+          ARBITRUM_FORK_BLOCK: ${{ vars.ARBITRUM_FORK_BLOCK }}
+        run: forge test -vvv --match-path 'test/integration/*.fork.t.sol'

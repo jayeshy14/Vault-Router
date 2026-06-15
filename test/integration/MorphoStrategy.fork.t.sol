@@ -44,7 +44,7 @@ contract MorphoStrategyForkTest is Test {
     function setUp() public {
         // Fork tests require a dedicated Arbitrum RPC. Set ARBITRUM_RPC_URL in
         // your shell or .env to opt in; otherwise the whole suite is skipped.
-        string memory rpc = vm.envOr("ARBITRUM_RPC_URL", string(""));
+        string memory rpc = vm.envOr("RPC_URL_ARB", vm.envOr("ARBITRUM_RPC_URL", string("")));
         if (bytes(rpc).length == 0) {
             vm.skip(true);
             return;
